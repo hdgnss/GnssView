@@ -19,7 +19,7 @@ GlassPanel {
         id: uartAutoRefreshTimer
         interval: 500
         repeat: true
-        running: !root.isTransportOpenOrLocked("UART")
+        running: !root.isTransportOpenOrLocked("UART") && !uartPort.popup.visible
         onTriggered: {
             if (transportViewModel) {
                 transportViewModel.refreshUartPorts()
@@ -563,65 +563,111 @@ GlassPanel {
                         }
                     }
 
-                    RowLayout {
+                    Item {
+                        id: baudRow
                         Layout.fillWidth: true
-                        spacing: 6
+                        implicitHeight: theme.controlHeight
+                        readonly property int gap: 8
+                        readonly property int baudWidth: Math.round((width - gap) * 2 / 3)
 
-                        DenseLabel {
-                            text: "Baud"
-                            Layout.preferredWidth: 32
-                        }
-                        DenseComboBox {
-                            id: uartBaud
-                            Layout.fillWidth: true
-                            model: ["9600", "19200", "38400", "57600", "115200", "230400", "460800", "921600"]
-                            onActivated: root.persistSettings()
+                        RowLayout {
+                            x: 0
+                            width: baudRow.baudWidth
+                            height: parent.height
+                            spacing: 6
+
+                            DenseLabel {
+                                text: "Baud"
+                                Layout.preferredWidth: 32
+                            }
+                            DenseComboBox {
+                                id: uartBaud
+                                Layout.fillWidth: true
+                                Layout.minimumWidth: 0
+                                model: ["9600", "19200", "38400", "57600", "115200", "230400", "460800", "921600", "1000000", "2000000", "3000000"]
+                                onActivated: root.persistSettings()
+                            }
                         }
 
-                        DenseLabel {
-                            text: "Data Bits"
-                        }
-                        DenseComboBox {
-                            id: dataBits
-                            Layout.preferredWidth: 64
-                            model: ["8", "7"]
-                            onActivated: root.persistSettings()
+                        RowLayout {
+                            x: baudRow.baudWidth + baudRow.gap
+                            width: Math.max(0, baudRow.width - x)
+                            height: parent.height
+                            spacing: 6
+
+                            DenseLabel {
+                                text: "Data Bits"
+                            }
+                            DenseComboBox {
+                                id: dataBits
+                                Layout.fillWidth: true
+                                Layout.minimumWidth: 0
+                                model: ["8", "7"]
+                                onActivated: root.persistSettings()
+                            }
                         }
                     }
 
-                    RowLayout {
+                    Item {
+                        id: serialOptsRow
                         Layout.fillWidth: true
-                        spacing: 5
+                        implicitHeight: theme.controlHeight
+                        readonly property int gap: 8
+                        readonly property int cellWidth: Math.floor((width - gap * 2) / 3)
 
-                        DenseLabel {
-                            text: "Stop"
-                            Layout.preferredWidth: 32
-                        }
-                        DenseComboBox {
-                            id: stopBits
-                            Layout.preferredWidth: 48
-                            model: ["1", "2"]
-                            onActivated: root.persistSettings()
+                        RowLayout {
+                            x: 0
+                            width: serialOptsRow.cellWidth
+                            height: parent.height
+                            spacing: 6
+
+                            DenseLabel {
+                                text: "Stop"
+                                Layout.preferredWidth: 32
+                            }
+                            DenseComboBox {
+                                id: stopBits
+                                Layout.fillWidth: true
+                                Layout.minimumWidth: 0
+                                model: ["1", "2"]
+                                onActivated: root.persistSettings()
+                            }
                         }
 
-                        DenseLabel {
-                            text: "Parity"
-                        }
-                        DenseComboBox {
-                            id: parity
-                            Layout.fillWidth: true
-                            model: ["None", "Even", "Odd"]
-                            onActivated: root.persistSettings()
+                        RowLayout {
+                            x: serialOptsRow.cellWidth + serialOptsRow.gap
+                            width: serialOptsRow.cellWidth
+                            height: parent.height
+                            spacing: 6
+
+                            DenseLabel {
+                                text: "Parity"
+                            }
+                            DenseComboBox {
+                                id: parity
+                                Layout.fillWidth: true
+                                Layout.minimumWidth: 0
+                                model: ["None", "Even", "Odd"]
+                                onActivated: root.persistSettings()
+                            }
                         }
 
-                        DenseLabel {
-                            text: "Flow"
-                        }
-                        DenseComboBox {
-                            id: flowControl
-                            Layout.fillWidth: true
-                            model: ["None", "RTS/CTS", "XON/XOFF"]
-                            onActivated: root.persistSettings()
+                        RowLayout {
+                            x: (serialOptsRow.cellWidth + serialOptsRow.gap) * 2
+                            width: Math.max(0, serialOptsRow.width - x)
+                            height: parent.height
+                            spacing: 6
+
+                            DenseLabel {
+                                text: "Flow"
+                            }
+                            DenseComboBox {
+                                id: flowControl
+                                Layout.fillWidth: true
+                                Layout.minimumWidth: 0
+                                model: ["None", "RTS/CTS", "XON/XOFF"]
+                                onActivated: root.persistSettings()
+                            }
                         }
                     }
 

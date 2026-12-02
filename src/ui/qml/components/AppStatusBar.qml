@@ -139,7 +139,7 @@ Rectangle {
                 spacing: 4
 
                 Text {
-                    text: "GnssView v" + (updateChecker ? updateChecker.currentVersion : "0.1.7")
+                    text: "GnssView v" + (updateChecker ? updateChecker.currentVersion : "0.1.8")
                     color: versionMa.containsMouse ? theme.accent : theme.textSecondary
                     font.family: theme.bodyFont
                     font.pixelSize: 10

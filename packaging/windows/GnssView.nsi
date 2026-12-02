@@ -11,7 +11,7 @@ RequestExecutionLevel admin
 !endif
 
 !ifndef APP_VERSION
-  !define APP_VERSION "0.1.7"
+  !define APP_VERSION "0.1.8"
 !endif
 
 !ifndef COMPANY_NAME
@@ -54,8 +54,8 @@ BrandingText "${COMPANY_NAME}"
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_UNPAGE_FINISH
 
-!insertmacro MUI_LANGUAGE "SimpChinese"
 !insertmacro MUI_LANGUAGE "English"
+!insertmacro MUI_LANGUAGE "SimpChinese"
 
 Var CheckOutput
 

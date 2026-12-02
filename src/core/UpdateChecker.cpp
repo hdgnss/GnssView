@@ -1,11 +1,15 @@
 #include "UpdateChecker.h"
 
 #include <QDesktopServices>
+#include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QRegularExpression>
+#include <QStandardPaths>
+#include <QSysInfo>
 #include <QUrl>
 
 #include <algorithm>
@@ -62,6 +66,52 @@ QString jsonString(const QJsonObject &object, const QString &key) {
     return object.value(key).toString().trimmed();
 }
 
+#if !defined(Q_OS_WIN) && !defined(Q_OS_MACOS)
+QString readOsReleaseFile() {
+    const QStringList paths = {
+        QStringLiteral("/etc/os-release"),
+        QStringLiteral("/usr/lib/os-release")
+    };
+    for (const QString &path : paths) {
+        QFile file(path);
+        if (file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+            return QString::fromUtf8(file.readAll());
+        }
+    }
+    return {};
+}
+
+QString preferredLinuxPackageExtension() {
+    static const QString cached = []() -> QString {
+        const QString fromOsRelease = UpdateChecker::detectLinuxPackageExtension(readOsReleaseFile());
+        if (!fromOsRelease.isEmpty()) {
+            return fromOsRelease;
+        }
+        const bool hasDnfOrZypper = !QStandardPaths::findExecutable(QStringLiteral("dnf")).isEmpty()
+            || !QStandardPaths::findExecutable(QStringLiteral("zypper")).isEmpty()
+            || !QStandardPaths::findExecutable(QStringLiteral("yum")).isEmpty();
+        const bool hasApt = !QStandardPaths::findExecutable(QStringLiteral("apt-get")).isEmpty()
+            || !QStandardPaths::findExecutable(QStringLiteral("apt")).isEmpty();
+        if (hasDnfOrZypper && !hasApt) {
+            return QStringLiteral(".rpm");
+        }
+        if (hasApt && !hasDnfOrZypper) {
+            return QStringLiteral(".deb");
+        }
+        const bool hasRpm = !QStandardPaths::findExecutable(QStringLiteral("rpm")).isEmpty();
+        const bool hasDpkg = !QStandardPaths::findExecutable(QStringLiteral("dpkg")).isEmpty();
+        if (hasRpm && !hasDpkg) {
+            return QStringLiteral(".rpm");
+        }
+        if (hasDpkg && !hasRpm) {
+            return QStringLiteral(".deb");
+        }
+        return {};
+    }();
+    return cached;
+}
+#endif
+
 int platformAssetScore(const QString &assetName) {
     const QString name = assetName.toLower();
     int score = 1;
@@ -77,9 +127,31 @@ int platformAssetScore(const QString &assetName) {
     if (name.contains(QStringLiteral("mac")) || name.contains(QStringLiteral("osx")) || name.contains(QStringLiteral("darwin"))) score += 30;
     if (name.contains(QStringLiteral("arm64")) || name.contains(QStringLiteral("universal")) || name.contains(QStringLiteral("x86_64"))) score += 8;
 #else
-    if (name.endsWith(QStringLiteral(".appimage")) || name.endsWith(QStringLiteral(".deb")) || name.endsWith(QStringLiteral(".rpm"))) score += 50;
-    if (name.endsWith(QStringLiteral(".tar.gz")) || name.endsWith(QStringLiteral(".tgz"))) score += 25;
+    const QString preferredExt = preferredLinuxPackageExtension();
+    if (preferredExt == QStringLiteral(".rpm")) {
+        if (name.endsWith(QStringLiteral(".rpm"))) score += 80;
+        else if (name.endsWith(QStringLiteral(".appimage"))) score += 55;
+        else if (name.endsWith(QStringLiteral(".tar.gz")) || name.endsWith(QStringLiteral(".tgz"))) score += 30;
+        else if (name.endsWith(QStringLiteral(".deb"))) score += 20;
+    } else if (preferredExt == QStringLiteral(".deb")) {
+        if (name.endsWith(QStringLiteral(".deb"))) score += 80;
+        else if (name.endsWith(QStringLiteral(".appimage"))) score += 55;
+        else if (name.endsWith(QStringLiteral(".tar.gz")) || name.endsWith(QStringLiteral(".tgz"))) score += 30;
+        else if (name.endsWith(QStringLiteral(".rpm"))) score += 20;
+    } else {
+        if (name.endsWith(QStringLiteral(".appimage"))) score += 70;
+        else if (name.endsWith(QStringLiteral(".tar.gz")) || name.endsWith(QStringLiteral(".tgz"))) score += 50;
+        else if (name.endsWith(QStringLiteral(".deb")) || name.endsWith(QStringLiteral(".rpm"))) score += 30;
+    }
     if (name.contains(QStringLiteral("linux"))) score += 30;
+    const QString arch = QSysInfo::currentCpuArchitecture().toLower();
+    if ((arch == QStringLiteral("x86_64") || arch == QStringLiteral("amd64"))
+        && (name.contains(QStringLiteral("x86_64")) || name.contains(QStringLiteral("amd64")))) {
+        score += 10;
+    } else if ((arch == QStringLiteral("arm64") || arch == QStringLiteral("aarch64"))
+               && (name.contains(QStringLiteral("arm64")) || name.contains(QStringLiteral("aarch64")))) {
+        score += 10;
+    }
 #endif
 
     return score;
@@ -189,6 +261,78 @@ int UpdateChecker::compareVersions(const QString &left, const QString &right) {
         }
     }
     return 0;
+}
+
+QString UpdateChecker::detectLinuxPackageExtension(const QString &osReleaseContent) {
+    static const QStringList kRpmDistros = {
+        QStringLiteral("fedora"), QStringLiteral("rhel"), QStringLiteral("centos"),
+        QStringLiteral("rocky"), QStringLiteral("almalinux"), QStringLiteral("ol"),
+        QStringLiteral("opensuse"), QStringLiteral("opensuse-tumbleweed"), QStringLiteral("opensuse-leap"),
+        QStringLiteral("suse"), QStringLiteral("sles"), QStringLiteral("mageia"),
+        QStringLiteral("amzn"), QStringLiteral("mariner"), QStringLiteral("azurelinux"),
+        QStringLiteral("openeuler"), QStringLiteral("anolis"), QStringLiteral("alinux"),
+        QStringLiteral("mandriva"), QStringLiteral("scientific")
+    };
+    static const QStringList kDebDistros = {
+        QStringLiteral("debian"), QStringLiteral("ubuntu"), QStringLiteral("linuxmint"),
+        QStringLiteral("pop"), QStringLiteral("elementary"), QStringLiteral("zorin"),
+        QStringLiteral("kali"), QStringLiteral("raspbian"), QStringLiteral("deepin"),
+        QStringLiteral("neon"), QStringLiteral("mx"), QStringLiteral("devuan"),
+        QStringLiteral("antix"), QStringLiteral("trisquel")
+    };
+
+    QString idValue;
+    QString idLikeValue;
+    const QStringList lines = osReleaseContent.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+    for (QString line : lines) {
+        line = line.trimmed();
+        if (line.isEmpty() || line.startsWith(QLatin1Char('#'))) {
+            continue;
+        }
+        const int eq = line.indexOf(QLatin1Char('='));
+        if (eq <= 0) {
+            continue;
+        }
+        const QString key = line.left(eq).trimmed();
+        QString val = line.mid(eq + 1).trimmed();
+        if (val.size() >= 2
+            && ((val.startsWith(QLatin1Char('"')) && val.endsWith(QLatin1Char('"')))
+                || (val.startsWith(QLatin1Char('\'')) && val.endsWith(QLatin1Char('\''))))) {
+            val = val.mid(1, val.size() - 2);
+        }
+        if (key == QStringLiteral("ID")) {
+            idValue = val.toLower();
+        } else if (key == QStringLiteral("ID_LIKE")) {
+            idLikeValue = val.toLower();
+        }
+    }
+
+    auto classifyTokens = [&](const QStringList &tokens) -> QString {
+        for (const QString &token : tokens) {
+            if (kRpmDistros.contains(token)) {
+                return QStringLiteral(".rpm");
+            }
+            if (kDebDistros.contains(token)) {
+                return QStringLiteral(".deb");
+            }
+        }
+        return {};
+    };
+
+    if (!idValue.isEmpty()) {
+        const QString ext = classifyTokens({idValue});
+        if (!ext.isEmpty()) {
+            return ext;
+        }
+    }
+    if (!idLikeValue.isEmpty()) {
+        const QStringList tokens = idLikeValue.split(QRegularExpression(QStringLiteral("\\s+")), Qt::SkipEmptyParts);
+        const QString ext = classifyTokens(tokens);
+        if (!ext.isEmpty()) {
+            return ext;
+        }
+    }
+    return {};
 }
 
 void UpdateChecker::handleNetworkReply(QNetworkReply *reply) {

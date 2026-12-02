@@ -42,6 +42,7 @@ public:
 
     static QString applicationVersion();
     static int compareVersions(const QString &left, const QString &right);
+    static QString detectLinuxPackageExtension(const QString &osReleaseContent);
 
 signals:
     void updateAvailable(const QString &version, const QString &releaseUrl, const QString &releaseNotes);

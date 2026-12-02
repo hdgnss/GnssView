@@ -11,6 +11,8 @@ ComboBox {
 
     implicitHeight: theme.controlHeight
     implicitWidth: Math.max(140, contentItem ? contentItem.implicitWidth + 36 : 140)
+    leftPadding: 0
+    rightPadding: 26
     font.family: theme.bodyFont
     font.pixelSize: theme.bodySize
     hoverEnabled: true
@@ -68,8 +70,8 @@ ComboBox {
         selectionColor: theme.accentSoft
         selectedTextColor: theme.textPrimary
         verticalAlignment: Text.AlignVCenter
-        leftPadding: 10
-        rightPadding: 28
+        leftPadding: 8
+        rightPadding: 2
         selectByMouse: true
         clip: true
         inputMethodHints: control.inputMethodHints
@@ -79,8 +81,8 @@ ComboBox {
     Text {
         id: labelItem
         visible: !control.editable
-        leftPadding: 10
-        rightPadding: 28
+        leftPadding: 8
+        rightPadding: 2
         text: control.displayText
         font: control.font
         color: control.enabled ? theme.textPrimary : theme.textDisabled
@@ -91,7 +93,7 @@ ComboBox {
     indicator: Canvas {
         id: arrowCanvas
         anchors.right: parent.right
-        anchors.rightMargin: 10
+        anchors.rightMargin: 8
         anchors.verticalCenter: parent.verticalCenter
         width: 10
         height: 6
@@ -124,10 +126,10 @@ ComboBox {
 
     popup: Popup {
         y: control.height + 2
-        width: control.width
+        width: Math.max(control.width, 72)
         implicitHeight: Math.min(220, contentItem.implicitHeight + 8)
         padding: 4
-        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
 
         background: Rectangle {
             radius: theme.controlRadius
@@ -159,8 +161,12 @@ ComboBox {
 
     delegate: ItemDelegate {
         id: itemDelegate
-        width: control.width - 8
+        width: ListView.view ? ListView.view.width : (control.popup.width - 8)
         height: Math.max(26, theme.controlHeight - 2)
+        leftPadding: 8
+        rightPadding: 8
+        topPadding: 0
+        bottomPadding: 0
         highlighted: control.highlightedIndex === index
         hoverEnabled: true
 
@@ -175,10 +181,9 @@ ComboBox {
         }
 
         contentItem: RowLayout {
-            spacing: 6
+            spacing: 4
             Text {
                 Layout.fillWidth: true
-                leftPadding: 6
                 text: {
                     if (typeof modelData === "object" && modelData !== null) {
                         if (control.textRole && modelData[control.textRole] !== undefined) {
@@ -198,7 +203,6 @@ ComboBox {
 
             Text {
                 visible: control.currentIndex === index
-                rightPadding: 6
                 text: "✓"
                 color: theme.accent
                 font.bold: true

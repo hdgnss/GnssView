@@ -196,7 +196,19 @@ bool expectUpdateCheckerVersionComparison() {
         && expect(UpdateChecker::compareVersions(QStringLiteral("0.10.0"), QStringLiteral("0.2.0")) > 0,
                   "numeric comparison should not compare version parts lexically")
         && expect(UpdateChecker::compareVersions(QStringLiteral("1.2.3-beta.1"), QStringLiteral("1.2.3")) == 0,
-                  "pre-release suffix should not make a release tag look older");
+                  "pre-release suffix should not make a release tag look older")
+        && expect(UpdateChecker::detectLinuxPackageExtension(QStringLiteral("NAME=\"Fedora Linux\"\nID=fedora\n")) == QStringLiteral(".rpm"),
+                  "Fedora should prefer .rpm packages")
+        && expect(UpdateChecker::detectLinuxPackageExtension(QStringLiteral("ID=rocky\nID_LIKE=\"rhel centos fedora\"\n")) == QStringLiteral(".rpm"),
+                  "RHEL derivatives should prefer .rpm packages")
+        && expect(UpdateChecker::detectLinuxPackageExtension(QStringLiteral("ID=\"opensuse-tumbleweed\"\nID_LIKE=\"opensuse suse\"\n")) == QStringLiteral(".rpm"),
+                  "openSUSE should prefer .rpm packages")
+        && expect(UpdateChecker::detectLinuxPackageExtension(QStringLiteral("NAME=\"Ubuntu\"\nID=ubuntu\nID_LIKE=debian\n")) == QStringLiteral(".deb"),
+                  "Ubuntu should prefer .deb packages")
+        && expect(UpdateChecker::detectLinuxPackageExtension(QStringLiteral("ID=custom\nID_LIKE=\"debian ubuntu\"\n")) == QStringLiteral(".deb"),
+                  "Debian derivatives via ID_LIKE should prefer .deb packages")
+        && expect(UpdateChecker::detectLinuxPackageExtension(QStringLiteral("ID=arch\n")).isEmpty(),
+                  "Arch Linux should not force .deb or .rpm");
 }
 
 bool expectRawRecorderRequiresExplicitLogDirectory() {
