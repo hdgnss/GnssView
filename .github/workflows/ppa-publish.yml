@@ -1,0 +1,106 @@
+name: Ubuntu PPA Publish
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish (e.g. 0.1.8); defaults to latest git tag"
+        required: false
+        type: string
+      series:
+        description: "Space-separated Ubuntu series list (e.g. noble plucky)"
+        required: false
+        default: "noble"
+        type: string
+
+jobs:
+  ppa-upload:
+    name: Upload source package to Launchpad PPA
+    runs-on: ubuntu-24.04
+    env:
+      PPA_TARGET: ${{ secrets.PPA_TARGET }}
+      PPA_GPG_PRIVATE_KEY: ${{ secrets.PPA_GPG_PRIVATE_KEY }}
+      PPA_GPG_PASSPHRASE: ${{ secrets.PPA_GPG_PASSPHRASE }}
+      DEBFULLNAME: HDGNSS
+      DEBEMAIL: wayne.guo@hdgnss.com
+
+    steps:
+      - name: Check PPA secrets
+        id: check
+        run: |
+          if [ -z "${PPA_TARGET}" ] || [ -z "${PPA_GPG_PRIVATE_KEY}" ]; then
+            echo "Skipping Launchpad PPA upload: PPA_TARGET or PPA_GPG_PRIVATE_KEY secret is not configured."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout
+        if: steps.check.outputs.enabled == 'true'
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Install Debian packaging tools
+        if: steps.check.outputs.enabled == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            debhelper \
+            devscripts \
+            dput \
+            gnupg \
+            python3
+
+      - name: Import GPG key
+        if: steps.check.outputs.enabled == 'true'
+        run: |
+          printf '%s\n' "${PPA_GPG_PRIVATE_KEY}" | gpg --batch --import
+          KEY_ID=$(gpg --list-secret-keys --with-colons | awk -F: '$1 == "sec" { print $5; exit }')
+          echo "KEY_ID=${KEY_ID}" >> "$GITHUB_ENV"
+
+      - name: Build and upload source packages
+        if: steps.check.outputs.enabled == 'true'
+        run: |
+          set -euo pipefail
+
+          RAW_VERSION="${{ github.event.inputs.version }}"
+          if [ -z "${RAW_VERSION}" ]; then
+            RAW_VERSION="${GITHUB_REF_NAME}"
+          fi
+          VERSION="${RAW_VERSION#V}"
+          VERSION="${VERSION#v}"
+          SERIES_LIST="${{ github.event.inputs.series || 'noble' }}"
+
+          WORKDIR="$(mktemp -d)"
+          ORIG_TAR="${WORKDIR}/gnssview_${VERSION}.orig.tar.gz"
+          git archive --format=tar.gz --prefix="gnssview-${VERSION}/" -o "${ORIG_TAR}" HEAD
+
+          for SERIES in ${SERIES_LIST}; do
+            SERIES_DIR="${WORKDIR}/build-${SERIES}"
+            mkdir -p "${SERIES_DIR}"
+            cp "${ORIG_TAR}" "${SERIES_DIR}/"
+            tar -xzf "${ORIG_TAR}" -C "${SERIES_DIR}"
+
+            SRC_DIR="${SERIES_DIR}/gnssview-${VERSION}"
+            cp -a "${SRC_DIR}/packaging/linux/debian" "${SRC_DIR}/debian"
+            chmod +x "${SRC_DIR}/debian/rules"
+
+            pushd "${SRC_DIR}" >/dev/null
+            dch --force-distribution \
+                --distribution "${SERIES}" \
+                --newversion "${VERSION}-1~ppa1~${SERIES}1" \
+                "Release GnssView ${VERSION} for Ubuntu ${SERIES}."
+
+            if [ -n "${PPA_GPG_PASSPHRASE}" ]; then
+              debuild -S -sa -d -k"${KEY_ID}" \
+                -p"gpg --batch --yes --pinentry-mode loopback --passphrase ${PPA_GPG_PASSPHRASE}"
+            else
+              debuild -S -sa -d -k"${KEY_ID}"
+            fi
+            popd >/dev/null
+
+            dput "${PPA_TARGET}" "${SERIES_DIR}/gnssview_${VERSION}-1~ppa1~${SERIES}1_source.changes"
+          done

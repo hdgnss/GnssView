@@ -350,11 +350,24 @@ if(UNIX AND NOT APPLE)
     install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/assets"
         DESTINATION "${HDGNSS_LINUX_APPDIR}"
     )
-    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/assets/GnssView.png"
-        DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/512x512/apps"
+    install(FILES "${HDGNSS_LINUX_PACKAGING_DIR}/icons/GnssView-128.png"
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/128x128/apps"
+        RENAME "GnssView.png"
     )
-    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/assets/GnssView.png"
+    install(FILES "${HDGNSS_LINUX_PACKAGING_DIR}/icons/GnssView-256.png"
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps"
+        RENAME "GnssView.png"
+    )
+    install(FILES "${HDGNSS_LINUX_PACKAGING_DIR}/icons/GnssView-512.png"
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/512x512/apps"
+        RENAME "GnssView.png"
+    )
+    install(FILES "${HDGNSS_LINUX_PACKAGING_DIR}/icons/GnssView-256.png"
         DESTINATION "${CMAKE_INSTALL_DATADIR}/pixmaps"
+        RENAME "GnssView.png"
+    )
+    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE"
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/gnssview"
     )
     install(FILES "${HDGNSS_LINUX_PACKAGING_DIR}/com.hdgnss.GnssView.desktop"
         DESTINATION "${CMAKE_INSTALL_DATADIR}/applications"
@@ -370,19 +383,23 @@ if(UNIX AND NOT APPLE)
 
     set(CPACK_PACKAGE_NAME "GnssView")
     set(CPACK_PACKAGE_VENDOR "HDGNSS")
-    set(CPACK_PACKAGE_CONTACT "HDGNSS")
+    set(CPACK_PACKAGE_CONTACT "HDGNSS <wayne.guo@hdgnss.com>")
+    set(CPACK_PACKAGE_HOMEPAGE_URL "https://github.com/hdgnss/GnssView")
     set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
-    set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Qt desktop GNSS client")
+    set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Qt desktop GNSS client for real-time telemetry, sky view, and logs")
     set(CPACK_PACKAGE_DESCRIPTION "${HDGNSS_PACKAGE_DESCRIPTION}")
     set(CPACK_PACKAGE_DESCRIPTION_FILE "${HDGNSS_PACKAGE_DESCRIPTION_FILE}")
     set(CPACK_PACKAGE_FILE_NAME "GnssView-${PROJECT_VERSION}-linux-${CMAKE_SYSTEM_PROCESSOR}")
     set(CPACK_DEBIAN_PACKAGE_NAME "gnssview")
+    set(CPACK_DEBIAN_PACKAGE_MAINTAINER "HDGNSS <wayne.guo@hdgnss.com>")
+    set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "https://github.com/hdgnss/GnssView")
     set(CPACK_DEBIAN_PACKAGE_SECTION "science")
     set(CPACK_DEBIAN_PACKAGE_DESCRIPTION "${HDGNSS_PACKAGE_DESCRIPTION}")
     set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
     set(CPACK_RPM_PACKAGE_NAME "gnssview")
+    set(CPACK_RPM_PACKAGE_URL "https://github.com/hdgnss/GnssView")
     set(CPACK_RPM_PACKAGE_DESCRIPTION "${HDGNSS_PACKAGE_DESCRIPTION}")
-    set(CPACK_RPM_PACKAGE_LICENSE "Proprietary")
+    set(CPACK_RPM_PACKAGE_LICENSE "MIT")
     set(CPACK_RPM_PACKAGE_GROUP "Applications/Engineering")
     include(CPack)
 endif()

@@ -1,0 +1,24 @@
+# Packit configuration for automated Fedora COPR builds.
+# See: https://packit.dev/docs/configuration/
+
+specfile_path: packaging/linux/gnssview.spec
+upstream_package_name: GnssView
+downstream_package_name: gnssview
+upstream_tag_template: V{version}
+
+files_to_sync:
+  - packaging/linux/gnssview.spec
+  - .packit.yaml
+
+jobs:
+  - job: copr_build
+    trigger: release
+    targets:
+      - fedora-all
+    owner: hdgnss
+    project: gnssview
+
+  - job: copr_build
+    trigger: pull_request
+    targets:
+      - fedora-latest

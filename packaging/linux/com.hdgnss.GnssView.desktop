@@ -1,8 +1,11 @@
 [Desktop Entry]
 Type=Application
 Name=GnssView
-Comment=Desktop GNSS client
+GenericName=GNSS Telemetry Client
+Comment=Qt desktop GNSS client for real-time telemetry, sky view, and logs
 Exec=GnssView
 Icon=GnssView
 Terminal=false
-Categories=Science;Geoscience;
+Categories=Science;Geoscience;Engineering;
+Keywords=GNSS;GPS;NMEA;Satellite;Serial;Navigation;
+StartupWMClass=GnssView

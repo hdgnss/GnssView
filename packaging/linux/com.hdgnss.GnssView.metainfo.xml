@@ -2,16 +2,76 @@
 <component type="desktop-application">
   <id>com.hdgnss.GnssView</id>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>LicenseRef-Proprietary</project_license>
+  <project_license>MIT</project_license>
   <name>GnssView</name>
-  <summary>Desktop GNSS client</summary>
+  <summary>Qt desktop GNSS client for real-time telemetry, sky view, and logs</summary>
   <developer id="com.hdgnss">
     <name>HDGNSS</name>
   </developer>
   <description>
-    <p>GnssView is a Qt desktop client for working with GNSS streams, recorded logs, satellite views, signal panels, and transport connections.</p>
+    <p>GnssView is an open-source Qt desktop client for monitoring, analyzing, and recording GNSS receiver streams across UART, TCP, UDP, and extensible transport plugins.</p>
+    <p>Key features:</p>
+    <ul>
+      <li>Real-time multi-constellation sky view, signal-to-noise spectrum, and position deviation map</li>
+      <li>Calibrated Robinson world map with daylight terminator and optional TEC ionospheric overlay</li>
+      <li>High-speed UART (up to 3 Mbps), TCP client, UDP server, and modular transport/automation plugins</li>
+      <li>Raw data logging, session replay, and light/dark adaptive interface</li>
+    </ul>
   </description>
-  <url type="homepage">https://github.com/hdgnss/GnssView</url>
   <launchable type="desktop-id">com.hdgnss.GnssView.desktop</launchable>
+  <provides>
+    <binary>GnssView</binary>
+  </provides>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Main dashboard in light theme</caption>
+      <image>https://raw.githubusercontent.com/hdgnss/GnssView/master/docs/screenshots/baseline_main_light.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Main dashboard in dark theme</caption>
+      <image>https://raw.githubusercontent.com/hdgnss/GnssView/master/docs/screenshots/baseline_main_dark.png</image>
+    </screenshot>
+  </screenshots>
+  <url type="homepage">https://github.com/hdgnss/GnssView</url>
+  <url type="bugtracker">https://github.com/hdgnss/GnssView/issues</url>
+  <url type="vcs-browser">https://github.com/hdgnss/GnssView</url>
+  <categories>
+    <category>Science</category>
+    <category>Geoscience</category>
+    <category>Engineering</category>
+  </categories>
+  <keywords>
+    <keyword>GNSS</keyword>
+    <keyword>GPS</keyword>
+    <keyword>NMEA</keyword>
+    <keyword>Satellite</keyword>
+    <keyword>Serial</keyword>
+    <keyword>Navigation</keyword>
+  </keywords>
+  <releases>
+    <release version="0.1.8" date="2026-12-02">
+      <url type="details">https://github.com/hdgnss/GnssView/releases/tag/V0.1.8</url>
+      <description>
+        <ul>
+          <li>Improved UART Port dropdown reliability and proportional panel layout</li>
+          <li>Added 1000000, 2000000, and 3000000 bps baud rate options</li>
+          <li>Added Linux distribution detection (RPM vs DEB) for in-app update downloads</li>
+          <li>Set Windows installer default language to English with automatic Simplified Chinese detection</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.1.7" date="2026-11-17">
+      <url type="details">https://github.com/hdgnss/GnssView/releases/tag/V0.1.7</url>
+      <description>
+        <p>Disabled QML disk cache and purged stale bytecode on startup to guarantee clean UI upgrades across package updates.</p>
+      </description>
+    </release>
+    <release version="0.1.6" date="2026-11-17">
+      <url type="details">https://github.com/hdgnss/GnssView/releases/tag/V0.1.6</url>
+      <description>
+        <p>Delivered full UI modernization, decoupled plugin styling with adaptive heights, and calibrated Robinson world map projection.</p>
+      </description>
+    </release>
+  </releases>
   <content_rating type="oars-1.1" />
 </component>

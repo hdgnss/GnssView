@@ -1,0 +1,40 @@
+Source: gnssview
+Section: science
+Priority: optional
+Maintainer: HDGNSS <wayne.guo@hdgnss.com>
+Build-Depends:
+ appstream,
+ cmake (>= 3.21),
+ debhelper-compat (= 13),
+ desktop-file-utils,
+ g++,
+ libgl-dev,
+ ninja-build,
+ qt6-base-dev,
+ qt6-declarative-dev,
+ qt6-serialport-dev
+Standards-Version: 4.7.0
+Homepage: https://github.com/hdgnss/GnssView
+Vcs-Browser: https://github.com/hdgnss/GnssView
+Vcs-Git: https://github.com/hdgnss/GnssView.git
+Rules-Requires-Root: no
+
+Package: gnssview
+Architecture: any
+Depends:
+ ${misc:Depends},
+ ${shlibs:Depends},
+ hicolor-icon-theme,
+ libqt6svg6,
+ qml6-module-qtcore,
+ qml6-module-qtquick,
+ qml6-module-qtquick-controls,
+ qml6-module-qtquick-dialogs,
+ qml6-module-qtquick-layouts,
+ qml6-module-qtquick-templates,
+ qml6-module-qtquick-window
+Description: Qt desktop GNSS client for real-time telemetry, sky view, and logs
+ GnssView is an open-source Qt desktop client for monitoring, analyzing, and
+ recording GNSS receiver streams across UART, TCP, UDP, and transport plugins,
+ featuring real-time sky view, signal spectrum, deviation map, and world map
+ telemetry.
